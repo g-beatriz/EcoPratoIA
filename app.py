@@ -25,6 +25,7 @@ COLUNAS = [
     "metodo_perdas_preparo", "motivo_principal_sobras", "observacoes"
 ]
 
+# Valores internos (usados no CSV e no modelo).
 TURNOS = ["manha", "tarde", "noite", "outro"]
 TIPOS_REFEICAO = ["cafe_da_manha", "lanche", "almoco", "jantar", "outro"]
 METODOS_PESO = ["balanca", "estimativa", "nao_medido"]
@@ -35,7 +36,93 @@ MOTIVOS = [
     "producao_excedente", "outro"
 ]
 
+# Rótulos bonitos, apenas para exibição na tela.
+ROTULOS = {
+    "manha": "Manhã", "tarde": "Tarde", "noite": "Noite", "outro": "Outro",
+    "cafe_da_manha": "Café da manhã", "lanche": "Lanche",
+    "almoco": "Almoço", "jantar": "Jantar",
+    "balanca": "Balança", "estimativa": "Estimativa", "nao_medido": "Não medido",
+    "nao_avaliado": "Não avaliado",
+    "demanda_menor_que_prevista": "Demanda menor que a prevista",
+    "baixa_aceitacao_cardapio": "Baixa aceitação do cardápio",
+    "porcoes_maiores_que_consumo": "Porções maiores que o consumo",
+    "alteracao_numero_refeicoes": "Alteração no número de refeições",
+    "problema_qualidade_preparo": "Problema de qualidade no preparo",
+    "atraso_ou_interrupcao_servico": "Atraso ou interrupção do serviço",
+    "producao_excedente": "Produção excedente",
+}
+
+
+def bonito(valor: str) -> str:
+    return ROTULOS.get(valor, str(valor).replace("_", " ").capitalize())
+
+
+PAGINAS = {
+    "Início": "🏠 Início",
+    "Registrar refeição": "📝 Registrar refeição",
+    "Previsão de sobras": "🔮 Previsão de sobras",
+    "Histórico e indicadores": "📊 Histórico e indicadores",
+}
+
 st.set_page_config(page_title="EcoPrato IA", page_icon="🌱", layout="wide")
+
+st.markdown(
+    """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+.stApp, .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp button, .stApp input, .stApp textarea, .stApp li {
+    font-family: 'Nunito', sans-serif;
+}
+
+/* Conteúdo com largura confortável em telas grandes */
+.block-container { max-width: 1100px; padding-top: 2.5rem; padding-bottom: 4rem; }
+
+/* Título principal */
+h1 { font-weight: 800 !important; letter-spacing: -0.5px; }
+
+/* Cartões (containers com borda) */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 16px;
+    border-color: rgba(92, 201, 107, 0.25);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Métricas */
+div[data-testid="stMetricValue"] { font-weight: 800; color: #5CC96B; }
+div[data-testid="stMetricLabel"] p { opacity: 0.8; }
+
+/* Botões */
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+    border-radius: 12px; font-weight: 700; padding: 0.55rem 1.2rem;
+}
+
+/* Selects e campos arredondados */
+div[data-baseweb="select"] > div, div[data-baseweb="input"] > div,
+div[data-baseweb="textarea"] > div { border-radius: 10px; }
+
+/* Faixa de boas-vindas */
+.hero {
+    padding: 1.4rem 1.6rem; border-radius: 18px; margin-bottom: 1.2rem;
+    background: linear-gradient(135deg, rgba(92,201,107,0.18), rgba(92,201,107,0.04));
+    border: 1px solid rgba(92, 201, 107, 0.3);
+}
+.hero p { margin: 0; font-size: 1.05rem; opacity: 0.92; }
+
+/* Selo de protótipo */
+.selo {
+    display: inline-block; padding: 0.2rem 0.75rem; border-radius: 999px;
+    background: rgba(255, 193, 7, 0.15); color: #FFC857;
+    font-size: 0.8rem; font-weight: 700; margin-top: 0.8rem;
+}
+
+/* Esconde o rodapé padrão */
+footer { visibility: hidden; }
+</style>
+""",
+    unsafe_allow_html=True,
+)
 
 
 def carregar_dados() -> pd.DataFrame:
@@ -64,7 +151,8 @@ def campo_peso(rotulo: str, chave: str) -> tuple[float | None, str]:
         f"Como o peso de {rotulo} foi obtido?",
         METODOS_PESO,
         index=2,
-        key=f"metodo_{chave}"
+        format_func=bonito,
+        key=f"metodo_{chave}",
     )
     if metodo == "nao_medido":
         st.caption("O peso será registrado como ausente, não como zero.")
@@ -76,56 +164,130 @@ def campo_peso(rotulo: str, chave: str) -> tuple[float | None, str]:
     return float(peso), metodo
 
 
+def formatar_kg(serie: pd.Series) -> str:
+    return f"{serie.sum(min_count=1):.2f}" if serie.notna().any() else "—"
+
+
+def cabecalho():
+    st.title("🌱 EcoPrato IA")
+    st.caption("Registro e análise do desperdício de alimentos na escola")
+
+
 df = carregar_dados()
 
-st.title("🌱 EcoPrato IA")
-st.caption("Registro e análise do desperdício de alimentos na escola")
 pagina = st.sidebar.radio(
     "Navegação",
-    ["Início", "Registrar refeição", "Previsão de sobras", "Histórico e indicadores"]
+    list(PAGINAS.keys()),
+    format_func=lambda x: PAGINAS[x],
 )
 
+cabecalho()
+
+# ------------------------------------------------------------------ INÍCIO
 if pagina == "Início":
-    st.subheader("Painel do projeto")
-    st.write(
-        "O EcoPrato IA organiza os registros das refeições e, após a integração "
-        "com o modelo treinado, ajudará a estimar sobras de alimentos não servidos."
+    st.markdown(
+        """
+<div class="hero">
+  <p>O <b>EcoPrato IA</b> organiza os registros das refeições e, após a integração
+  com o modelo treinado, ajudará a estimar sobras de alimentos não servidos.</p>
+  <span class="selo">🧪 Protótipo escolar</span>
+</div>
+""",
+        unsafe_allow_html=True,
     )
-    a, b, c = st.columns(3)
-    a.metric("Registros salvos", len(df))
+
+    st.subheader("Painel do projeto")
+    total = len(df)
     if not df.empty:
         pesos = pd.to_numeric(df["sobras_nao_servidas_kg"], errors="coerce")
-        b.metric("Registros com peso de sobras", int(pesos.notna().sum()))
-        c.metric("Último registro", str(df["data"].dropna().iloc[-1]) if df["data"].notna().any() else "—")
+        com_peso = int(pesos.notna().sum())
+        ultimo = str(df["data"].dropna().iloc[-1]) if df["data"].notna().any() else "—"
     else:
-        b.metric("Registros com peso de sobras", 0)
-        c.metric("Último registro", "—")
-    st.info("A aplicação está em construção. A previsão ainda não está conectada ao modelo real.")
+        com_peso, ultimo = 0, "—"
 
+    a, b, c = st.columns(3)
+    with a:
+        with st.container(border=True):
+            st.metric("Registros salvos", total)
+    with b:
+        with st.container(border=True):
+            st.metric("Registros com peso de sobras", com_peso)
+    with c:
+        with st.container(border=True):
+            st.metric("Último registro", ultimo)
+
+    st.subheader("Como funciona")
+    p1, p2, p3 = st.columns(3)
+    with p1:
+        with st.container(border=True):
+            st.markdown("### 📝 1. Registre")
+            st.write("Anote as refeições servidas e os pesos medidos.")
+    with p2:
+        with st.container(border=True):
+            st.markdown("### 📊 2. Acompanhe")
+            st.write("Veja o histórico e os indicadores de desperdício.")
+    with p3:
+        with st.container(border=True):
+            st.markdown("### 🔮 3. Preveja")
+            st.write("Receba estimativas de sobras antes do serviço.")
+
+    st.caption("A previsão ainda não está conectada ao modelo real.")
+
+# ------------------------------------------------------ REGISTRAR REFEIÇÃO
 elif pagina == "Registrar refeição":
     st.subheader("Registrar uma refeição já realizada")
-    st.caption("Preencha os pesos medidos. Se não houve medição, selecione 'nao_medido'; não use zero como substituto.")
+    st.caption(
+        "Preencha os pesos medidos. Se não houve medição, selecione “Não medido”; "
+        "não use zero como substituto."
+    )
 
-    with st.form("form_registro", clear_on_submit=False):
-        data_servico = st.date_input("Data do serviço", value=date.today())
-        col1, col2 = st.columns(2)
-        with col1:
-            turno = st.selectbox("Turno", TURNOS)
-            tipo = st.selectbox("Tipo de refeição", TIPOS_REFEICAO)
-            cardapio = st.text_input("Cardápio", placeholder="Ex.: arroz, feijão e frango")
+    # Obs.: sem st.form, para que os campos de peso apareçam/sumam
+    # imediatamente conforme o método escolhido.
+    with st.container(border=True):
+        st.markdown("#### 🍽️ Identificação")
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            data_servico = st.date_input("Data do serviço", value=date.today())
+        with c2:
+            turno = st.selectbox("Turno", TURNOS, format_func=bonito)
+        with c3:
+            tipo = st.selectbox("Tipo de refeição", TIPOS_REFEICAO, format_func=bonito)
+        cardapio = st.text_input("Cardápio", placeholder="Ex.: arroz, feijão e frango")
+
+    with st.container(border=True):
+        st.markdown("#### 👥 Quantidades")
+        q1, q2 = st.columns(2)
+        with q1:
             previstas = st.number_input("Refeições previstas", min_value=0, value=0, step=1)
+        with q2:
             servidas = st.number_input("Refeições servidas", min_value=0, value=0, step=1)
-        with col2:
-            if st.checkbox("Peso dos alimentos preparados foi registrado?"):
-                preparados = st.number_input("Alimentos preparados (kg)", min_value=0.0, value=0.0, step=0.1)
-            else:
-                preparados = None
+
+    with st.container(border=True):
+        st.markdown("#### ⚖️ Pesos medidos")
+        if st.checkbox("Peso dos alimentos preparados foi registrado?"):
+            preparados = st.number_input(
+                "Alimentos preparados (kg)", min_value=0.0, value=0.0, step=0.1
+            )
+        else:
+            preparados = None
+        w1, w2, w3 = st.columns(3)
+        with w1:
             sobras, metodo_sobras = campo_peso("sobras não servidas", "sobras")
+        with w2:
             restos, metodo_restos = campo_peso("restos de pratos", "restos")
+        with w3:
             perdas, metodo_perdas = campo_peso("perdas no preparo", "perdas")
-        motivo = st.selectbox("Motivo principal observado (opcional)", MOTIVOS)
-        observacoes = st.text_area("Observações sem dados pessoais", placeholder="Ex.: mudança de cardápio")
-        enviado = st.form_submit_button("Salvar registro")
+
+    with st.container(border=True):
+        st.markdown("#### 📝 Observações")
+        motivo = st.selectbox(
+            "Motivo principal observado (opcional)", MOTIVOS, format_func=bonito
+        )
+        observacoes = st.text_area(
+            "Observações sem dados pessoais", placeholder="Ex.: mudança de cardápio"
+        )
+
+    enviado = st.button("💾 Salvar registro", type="primary", use_container_width=True)
 
     if enviado:
         if not cardapio.strip():
@@ -152,55 +314,113 @@ elif pagina == "Registrar refeição":
                 "observacoes": observacoes.strip()
             }
             salvar_registro(registro)
-            st.success("Registro salvo no arquivo registros_eco_prato.csv.")
-            st.info("Confirme periodicamente o arquivo e mantenha uma cópia de segurança dos registros.")
+            st.success("Registro salvo com sucesso! 🌱")
+            st.caption(
+                "Os dados ficam em registros_eco_prato.csv. Confirme periodicamente "
+                "o arquivo e mantenha uma cópia de segurança dos registros."
+            )
 
+# ------------------------------------------------------ PREVISÃO DE SOBRAS
 elif pagina == "Previsão de sobras":
     st.subheader("Prever sobras antes do serviço")
     st.caption("A previsão deve usar somente informações conhecidas antes da refeição.")
-    with st.form("form_previsao"):
-        data_prevista = st.date_input("Data da refeição", value=date.today(), key="prev_data")
-        turno_previsto = st.selectbox("Turno", TURNOS, key="prev_turno")
-        tipo_previsto = st.selectbox("Tipo de refeição", TIPOS_REFEICAO, key="prev_tipo")
-        cardapio_previsto = st.text_input("Cardápio planejado", key="prev_cardapio")
-        refeicoes_previstas = st.number_input(
-            "Refeições previstas", min_value=1, value=100, step=1, key="prev_qtd"
-        )
-        solicitar = st.form_submit_button("Solicitar previsão")
-    if solicitar:
-        st.info(
-            "A tela está pronta para integração, mas o modelo de IA ainda não foi conectado. "
-            "Não use um valor fictício como previsão real. Combine com a Pessoa 3 a função "
-            "de previsão e as colunas exigidas pelo modelo."
-        )
-        st.write("Dados enviados futuramente ao modelo:")
-        st.json({
-            "data": data_prevista.isoformat(),
-            "turno": turno_previsto,
-            "tipo_refeicao": tipo_previsto,
-            "cardapio": cardapio_previsto,
-            "refeicoes_previstas": int(refeicoes_previstas)
-        })
 
+    with st.container(border=True):
+        with st.form("form_previsao", border=False):
+            p1, p2, p3 = st.columns(3)
+            with p1:
+                data_prevista = st.date_input("Data da refeição", value=date.today(), key="prev_data")
+            with p2:
+                turno_previsto = st.selectbox("Turno", TURNOS, format_func=bonito, key="prev_turno")
+            with p3:
+                tipo_previsto = st.selectbox(
+                    "Tipo de refeição", TIPOS_REFEICAO, format_func=bonito, key="prev_tipo"
+                )
+            cardapio_previsto = st.text_input(
+                "Cardápio planejado", placeholder="Ex.: arroz, feijão e frango", key="prev_cardapio"
+            )
+            refeicoes_previstas = st.number_input(
+                "Refeições previstas", min_value=1, value=100, step=1, key="prev_qtd"
+            )
+            solicitar = st.form_submit_button(
+                "🔮 Solicitar previsão", type="primary", use_container_width=True
+            )
+
+    if solicitar:
+        with st.container(border=True):
+            st.markdown("### ⏳ Modelo ainda não conectado")
+            st.write(
+                "A tela está pronta para integração, mas o modelo de IA ainda não foi "
+                "conectado. Não use um valor fictício como previsão real. Combine com a "
+                "Pessoa 3 a função de previsão e as colunas exigidas pelo modelo."
+            )
+        with st.expander("Ver dados que serão enviados ao modelo"):
+            st.json({
+                "data": data_prevista.isoformat(),
+                "turno": turno_previsto,
+                "tipo_refeicao": tipo_previsto,
+                "cardapio": cardapio_previsto,
+                "refeicoes_previstas": int(refeicoes_previstas)
+            })
+
+# ------------------------------------------------- HISTÓRICO E INDICADORES
 else:
     st.subheader("Histórico e indicadores")
     if df.empty:
-        st.info("Ainda não há registros. Adicione dados na página 'Registrar refeição'.")
+        with st.container(border=True):
+            st.markdown("### 🌱 Nenhum registro ainda")
+            st.write(
+                "Assim que você registrar a primeira refeição, os indicadores e "
+                "gráficos aparecem aqui. Use a página **📝 Registrar refeição** no menu."
+            )
     else:
         visual = df.copy()
         for col in ["sobras_nao_servidas_kg", "restos_pratos_kg", "perdas_preparo_kg"]:
             visual[col] = pd.to_numeric(visual[col], errors="coerce")
-        st.dataframe(visual, use_container_width=True, hide_index=True)
 
         m1, m2, m3 = st.columns(3)
-        m1.metric("Sobras não servidas (kg)", f"{visual['sobras_nao_servidas_kg'].sum(min_count=1):.2f}" if visual['sobras_nao_servidas_kg'].notna().any() else "—")
-        m2.metric("Restos de pratos (kg)", f"{visual['restos_pratos_kg'].sum(min_count=1):.2f}" if visual['restos_pratos_kg'].notna().any() else "—")
-        m3.metric("Perdas no preparo (kg)", f"{visual['perdas_preparo_kg'].sum(min_count=1):.2f}" if visual['perdas_preparo_kg'].notna().any() else "—")
+        with m1:
+            with st.container(border=True):
+                st.metric("Sobras não servidas (kg)", formatar_kg(visual["sobras_nao_servidas_kg"]))
+        with m2:
+            with st.container(border=True):
+                st.metric("Restos de pratos (kg)", formatar_kg(visual["restos_pratos_kg"]))
+        with m3:
+            with st.container(border=True):
+                st.metric("Perdas no preparo (kg)", formatar_kg(visual["perdas_preparo_kg"]))
 
-        st.caption("As três categorias são exibidas separadamente e não devem ser somadas como se fossem o mesmo tipo de sobra.")
+        st.caption(
+            "As três categorias são exibidas separadamente e não devem ser somadas "
+            "como se fossem o mesmo tipo de sobra."
+        )
+
+        # Gráficos (somente com registros que têm peso de sobras medido)
+        grafico = visual.dropna(subset=["sobras_nao_servidas_kg"]).copy()
+        if not grafico.empty:
+            grafico["data"] = pd.to_datetime(grafico["data"], errors="coerce")
+            grafico = grafico.dropna(subset=["data"])
+            g1, g2 = st.columns(2)
+            with g1:
+                with st.container(border=True):
+                    st.markdown("#### Sobras não servidas ao longo do tempo")
+                    por_dia = grafico.groupby("data")["sobras_nao_servidas_kg"].sum()
+                    st.line_chart(por_dia, color="#5CC96B")
+            with g2:
+                with st.container(border=True):
+                    st.markdown("#### Média de sobras por tipo de refeição")
+                    por_tipo = (
+                        grafico.groupby("tipo_refeicao")["sobras_nao_servidas_kg"]
+                        .mean()
+                        .rename(index=bonito)
+                    )
+                    st.bar_chart(por_tipo, color="#5CC96B")
+
+        st.markdown("#### Todos os registros")
+        st.dataframe(visual, use_container_width=True, hide_index=True)
+
         csv_bytes = visual.to_csv(index=False, sep=SEPARADOR).encode("utf-8-sig")
         st.download_button(
-            "Baixar registros em CSV", data=csv_bytes,
+            "⬇️ Baixar registros em CSV", data=csv_bytes,
             file_name="EcoPrato_Registro_Refeicoes.csv", mime="text/csv"
         )
 

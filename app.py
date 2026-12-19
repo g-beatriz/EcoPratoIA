@@ -169,7 +169,7 @@ def formatar_kg(serie: pd.Series) -> str:
 
 
 def cabecalho():
-    st.title("EcoPrato IA")
+    st.title("🌱 EcoPrato IA")
     st.caption("Registro e análise do desperdício de alimentos na escola")
 
 

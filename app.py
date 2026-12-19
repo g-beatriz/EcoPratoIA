@@ -25,7 +25,7 @@ COLUNAS = [
     "metodo_perdas_preparo", "motivo_principal_sobras", "observacoes"
 ]
 
-# Valores internos (usados no CSV e no modelo).
+# Valores internos (usados no CSV e no modelo). NÃO altere.
 TURNOS = ["manha", "tarde", "noite", "outro"]
 TIPOS_REFEICAO = ["cafe_da_manha", "lanche", "almoco", "jantar", "outro"]
 METODOS_PESO = ["balanca", "estimativa", "nao_medido"]
@@ -85,12 +85,12 @@ h1 { font-weight: 800 !important; letter-spacing: -0.5px; }
 /* Cartões (containers com borda) */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 16px;
-    border-color: rgba(92, 201, 107, 0.25);
-    background: rgba(255, 255, 255, 0.02);
+    border-color: rgba(42, 140, 65, 0.30);
+    background: #FFFFFF;
 }
 
 /* Métricas */
-div[data-testid="stMetricValue"] { font-weight: 800; color: #5CC96B; }
+div[data-testid="stMetricValue"] { font-weight: 800; color: #2A8C41; }
 div[data-testid="stMetricLabel"] p { opacity: 0.8; }
 
 /* Botões */
@@ -105,15 +105,15 @@ div[data-baseweb="textarea"] > div { border-radius: 10px; }
 /* Faixa de boas-vindas */
 .hero {
     padding: 1.4rem 1.6rem; border-radius: 18px; margin-bottom: 1.2rem;
-    background: linear-gradient(135deg, rgba(92,201,107,0.18), rgba(92,201,107,0.04));
-    border: 1px solid rgba(92, 201, 107, 0.3);
+    background: linear-gradient(135deg, #DDF0D8, #F1F9EE);
+    border: 1px solid rgba(42, 140, 65, 0.30);
 }
 .hero p { margin: 0; font-size: 1.05rem; opacity: 0.92; }
 
 /* Selo de protótipo */
 .selo {
     display: inline-block; padding: 0.2rem 0.75rem; border-radius: 999px;
-    background: rgba(255, 193, 7, 0.15); color: #FFC857;
+    background: #FFF1CC; color: #7A5200;
     font-size: 0.8rem; font-weight: 700; margin-top: 0.8rem;
 }
 
@@ -404,7 +404,7 @@ else:
                 with st.container(border=True):
                     st.markdown("#### Sobras não servidas ao longo do tempo")
                     por_dia = grafico.groupby("data")["sobras_nao_servidas_kg"].sum()
-                    st.line_chart(por_dia, color="#5CC96B")
+                    st.line_chart(por_dia, color="#2A8C41")
             with g2:
                 with st.container(border=True):
                     st.markdown("#### Média de sobras por tipo de refeição")
@@ -413,7 +413,7 @@ else:
                         .mean()
                         .rename(index=bonito)
                     )
-                    st.bar_chart(por_tipo, color="#5CC96B")
+                    st.bar_chart(por_tipo, color="#2A8C41")
 
         st.markdown("#### Todos os registros")
         st.dataframe(visual, use_container_width=True, hide_index=True)

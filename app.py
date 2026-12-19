@@ -70,10 +70,16 @@ st.markdown(
     """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap');
 
 .stApp, .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
 .stApp button, .stApp input, .stApp textarea, .stApp li {
     font-family: 'Nunito', sans-serif;
+}
+
+/* Fundo da página em degradê suave */
+.stApp {
+    background: linear-gradient(180deg, #E4F2DF 0%, #F7FBF4 40%, #F7FBF4 100%);
 }
 
 /* Conteúdo com largura confortável em telas grandes */
@@ -119,7 +125,7 @@ div[data-baseweb="textarea"] > div { border-radius: 10px; }
 
 /* Barra lateral com identidade própria */
 section[data-testid="stSidebar"] {
-    background: #EAF4E6;
+    background: linear-gradient(180deg, #DCEED6 0%, #EAF4E6 100%);
     border-right: 1px solid rgba(42, 140, 65, 0.20);
 }
 section[data-testid="stSidebar"] label:has(input:checked) {
@@ -138,11 +144,51 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover {
     box-shadow: 0 4px 14px rgba(30, 43, 31, 0.10);
 }
 
-/* Títulos */
+/* Títulos: Poppins, com subtítulos em degradê */
+h1, h2, h3 { font-family: 'Poppins', 'Nunito', sans-serif !important; }
 h1 { color: #1F6B32; }
-h2, h3, h4 { color: #1E2B1F; }
+h2 {
+    background: linear-gradient(90deg, #1F6B32, #4CB86A);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+h3, h4 { color: #1E2B1F; }
 
-/* Botão principal com efeito suave */
+/* Métricas com faixa lateral e fundo em degradê */
+div[data-testid="stMetric"] {
+    border-left: 4px solid #2A8C41;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #FFFFFF, #EEF7EA);
+}
+
+/* Campos com borda verde ao clicar */
+div[data-baseweb="input"]:focus-within > div,
+div[data-baseweb="select"]:focus-within > div,
+div[data-baseweb="textarea"]:focus-within > div {
+    border-color: #2A8C41 !important;
+    box-shadow: 0 0 0 3px rgba(42, 140, 65, 0.18);
+}
+
+/* Tabela do histórico arredondada */
+div[data-testid="stDataFrame"] {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(42, 140, 65, 0.25);
+}
+
+/* Mensagens de sucesso, erro e aviso */
+div[data-testid="stAlert"] { border-radius: 12px; }
+
+/* Animação de entrada */
+@keyframes subir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.block-container { animation: subir 0.35s ease; }
+
+/* Botão principal em degradê e com efeito suave */
+.stFormSubmitButton > button[kind="primary"], .stButton > button[kind="primary"] {
+    background: linear-gradient(135deg, #34A853, #1F7A36);
+    border: none; color: #FFFFFF;
+}
 .stFormSubmitButton > button[kind="primary"], .stButton > button[kind="primary"] {
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -154,6 +200,17 @@ h2, h3, h4 { color: #1E2B1F; }
 /* Cabeçalho transparente e rodapé escondido */
 header[data-testid="stHeader"] { background: transparent; }
 footer { visibility: hidden; }
+
+/* Celular */
+@media (max-width: 640px) {
+    .block-container { padding: 1.2rem 0.9rem; }
+    h1 { font-size: 1.8rem !important; }
+}
+
+/* Impressão: esconde menu lateral e cabeçalho */
+@media print {
+    section[data-testid="stSidebar"], header { display: none; }
+}
 </style>
 """,
     unsafe_allow_html=True,

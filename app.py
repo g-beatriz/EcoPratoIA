@@ -58,10 +58,10 @@ def bonito(valor: str) -> str:
 
 
 PAGINAS = {
-    "Início": "🏠 Início",
-    "Registrar refeição": "📝 Registrar refeição",
-    "Previsão de sobras": "🔮 Previsão de sobras",
-    "Histórico e indicadores": "📊 Histórico e indicadores",
+    "Início": "Início",
+    "Registrar refeição": "Registrar refeição",
+    "Previsão de sobras": "Previsão de sobras",
+    "Histórico e indicadores": "Histórico e indicadores",
 }
 
 st.set_page_config(page_title="EcoPrato IA", page_icon="🌱", layout="wide")
@@ -169,7 +169,7 @@ def formatar_kg(serie: pd.Series) -> str:
 
 
 def cabecalho():
-    st.title("🌱 EcoPrato IA")
+    st.title("EcoPrato IA")
     st.caption("Registro e análise do desperdício de alimentos na escola")
 
 
@@ -190,7 +190,7 @@ if pagina == "Início":
 <div class="hero">
   <p>O <b>EcoPrato IA</b> organiza os registros das refeições e, após a integração
   com o modelo treinado, ajudará a estimar sobras de alimentos não servidos.</p>
-  <span class="selo">🧪 Protótipo escolar</span>
+  <span class="selo">Protótipo escolar</span>
 </div>
 """,
         unsafe_allow_html=True,
@@ -220,15 +220,15 @@ if pagina == "Início":
     p1, p2, p3 = st.columns(3)
     with p1:
         with st.container(border=True):
-            st.markdown("### 📝 1. Registre")
+            st.markdown("### 1. Registre")
             st.write("Anote as refeições servidas e os pesos medidos.")
     with p2:
         with st.container(border=True):
-            st.markdown("### 📊 2. Acompanhe")
+            st.markdown("### 2. Acompanhe")
             st.write("Veja o histórico e os indicadores de desperdício.")
     with p3:
         with st.container(border=True):
-            st.markdown("### 🔮 3. Preveja")
+            st.markdown("### 3. Preveja")
             st.write("Receba estimativas de sobras antes do serviço.")
 
     st.caption("A previsão ainda não está conectada ao modelo real.")
@@ -244,7 +244,7 @@ elif pagina == "Registrar refeição":
     # Obs.: sem st.form, para que os campos de peso apareçam/sumam
     # imediatamente conforme o método escolhido.
     with st.container(border=True):
-        st.markdown("#### 🍽️ Identificação")
+        st.markdown("#### Identificação")
         c1, c2, c3 = st.columns(3)
         with c1:
             data_servico = st.date_input("Data do serviço", value=date.today())
@@ -255,7 +255,7 @@ elif pagina == "Registrar refeição":
         cardapio = st.text_input("Cardápio", placeholder="Ex.: arroz, feijão e frango")
 
     with st.container(border=True):
-        st.markdown("#### 👥 Quantidades")
+        st.markdown("#### Quantidades")
         q1, q2 = st.columns(2)
         with q1:
             previstas = st.number_input("Refeições previstas", min_value=0, value=0, step=1)
@@ -263,7 +263,7 @@ elif pagina == "Registrar refeição":
             servidas = st.number_input("Refeições servidas", min_value=0, value=0, step=1)
 
     with st.container(border=True):
-        st.markdown("#### ⚖️ Pesos medidos")
+        st.markdown("#### Pesos medidos")
         if st.checkbox("Peso dos alimentos preparados foi registrado?"):
             preparados = st.number_input(
                 "Alimentos preparados (kg)", min_value=0.0, value=0.0, step=0.1
@@ -279,7 +279,7 @@ elif pagina == "Registrar refeição":
             perdas, metodo_perdas = campo_peso("perdas no preparo", "perdas")
 
     with st.container(border=True):
-        st.markdown("#### 📝 Observações")
+        st.markdown("#### Observações")
         motivo = st.selectbox(
             "Motivo principal observado (opcional)", MOTIVOS, format_func=bonito
         )
@@ -287,7 +287,7 @@ elif pagina == "Registrar refeição":
             "Observações sem dados pessoais", placeholder="Ex.: mudança de cardápio"
         )
 
-    enviado = st.button("💾 Salvar registro", type="primary", use_container_width=True)
+    enviado = st.button("Salvar registro", type="primary", use_container_width=True)
 
     if enviado:
         if not cardapio.strip():
@@ -314,7 +314,7 @@ elif pagina == "Registrar refeição":
                 "observacoes": observacoes.strip()
             }
             salvar_registro(registro)
-            st.success("Registro salvo com sucesso! 🌱")
+            st.success("Registro salvo com sucesso! ")
             st.caption(
                 "Os dados ficam em registros_eco_prato.csv. Confirme periodicamente "
                 "o arquivo e mantenha uma cópia de segurança dos registros."
@@ -343,12 +343,12 @@ elif pagina == "Previsão de sobras":
                 "Refeições previstas", min_value=1, value=100, step=1, key="prev_qtd"
             )
             solicitar = st.form_submit_button(
-                "🔮 Solicitar previsão", type="primary", use_container_width=True
+                "Solicitar previsão", type="primary", use_container_width=True
             )
 
     if solicitar:
         with st.container(border=True):
-            st.markdown("### ⏳ Modelo ainda não conectado")
+            st.markdown("### Modelo ainda não conectado")
             st.write(
                 "A tela está pronta para integração, mas o modelo de IA ainda não foi "
                 "conectado. Não use um valor fictício como previsão real. Combine com a "
@@ -368,10 +368,10 @@ else:
     st.subheader("Histórico e indicadores")
     if df.empty:
         with st.container(border=True):
-            st.markdown("### 🌱 Nenhum registro ainda")
+            st.markdown("### Nenhum registro ainda")
             st.write(
                 "Assim que você registrar a primeira refeição, os indicadores e "
-                "gráficos aparecem aqui. Use a página **📝 Registrar refeição** no menu."
+                "gráficos aparecem aqui. Use a página **Registrar refeição** no menu."
             )
     else:
         visual = df.copy()
@@ -420,7 +420,7 @@ else:
 
         csv_bytes = visual.to_csv(index=False, sep=SEPARADOR).encode("utf-8-sig")
         st.download_button(
-            "⬇️ Baixar registros em CSV", data=csv_bytes,
+            "Baixar registros em CSV", data=csv_bytes,
             file_name="EcoPrato_Registro_Refeicoes.csv", mime="text/csv"
         )
 

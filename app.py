@@ -117,7 +117,42 @@ div[data-baseweb="textarea"] > div { border-radius: 10px; }
     font-size: 0.8rem; font-weight: 700; margin-top: 0.8rem;
 }
 
-/* Esconde o rodapé padrão */
+/* Barra lateral com identidade própria */
+section[data-testid="stSidebar"] {
+    background: #EAF4E6;
+    border-right: 1px solid rgba(42, 140, 65, 0.20);
+}
+section[data-testid="stSidebar"] label:has(input:checked) {
+    background: rgba(42, 140, 65, 0.14);
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+/* Cartões reagem ao passar o mouse */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    box-shadow: 0 1px 3px rgba(30, 43, 31, 0.06);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    border-color: rgba(42, 140, 65, 0.55);
+    box-shadow: 0 4px 14px rgba(30, 43, 31, 0.10);
+}
+
+/* Títulos */
+h1 { color: #1F6B32; }
+h2, h3, h4 { color: #1E2B1F; }
+
+/* Botão principal com efeito suave */
+.stFormSubmitButton > button[kind="primary"], .stButton > button[kind="primary"] {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.stFormSubmitButton > button[kind="primary"]:hover, .stButton > button[kind="primary"]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(42, 140, 65, 0.30);
+}
+
+/* Cabeçalho transparente e rodapé escondido */
+header[data-testid="stHeader"] { background: transparent; }
 footer { visibility: hidden; }
 </style>
 """,

@@ -64,6 +64,13 @@ PAGINAS = {
     "Histórico e indicadores": "Histórico e indicadores",
 }
 
+ARQUIVO_MODELO = "modelo_sobras.joblib"
+ARQUIVO_MODELO_JSON = "modelo_sobras.json"
+DIAS_SEMANA = [
+    "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
+    "sexta-feira", "sábado", "domingo",
+]
+
 st.set_page_config(page_title="EcoPrato IA", page_icon="🌱", layout="wide")
 
 st.markdown(
@@ -215,6 +222,38 @@ footer { visibility: hidden; }
 """,
     unsafe_allow_html=True,
 )
+
+
+@st.cache_resource
+def carregar_modelo():
+    """Carrega o modelo de previsão. Devolve (pacote, erro).
+
+    Aceita dois formatos: modelo_sobras.joblib (pipeline do scikit-learn salvo no
+    notebook) ou modelo_sobras.json (modelo linear simples, sem dependências).
+    """
+    caminho_joblib = Path(ARQUIVO_MODELO)
+    caminho_json = Path(ARQUIVO_MODELO_JSON)
+    try:
+        if caminho_joblib.exists():
+            import joblib
+            return joblib.load(caminho_joblib), None
+        if caminho_json.exists():
+            import json
+            return json.loads(caminho_json.read_text(encoding="utf-8")), None
+    except Exception as erro:  # versão diferente do scikit-learn, arquivo corrompido etc.
+        return None, str(erro)
+    return None, None
+
+
+def prever_com_modelo(pacote: dict, entrada: pd.DataFrame) -> float:
+    if "modelo" in pacote:
+        valor = float(pacote["modelo"].predict(entrada)[0])
+    else:
+        linha = entrada.iloc[0]
+        valor = float(pacote["intercept"]) + sum(
+            float(c) * float(linha[col]) for c, col in zip(pacote["coef"], pacote["colunas"])
+        )
+    return max(0.0, valor)
 
 
 def carregar_dados() -> pd.DataFrame:
@@ -438,22 +477,72 @@ elif pagina == "Previsão de sobras":
                 "Solicitar previsão", type="primary", use_container_width=True
             )
 
+    pacote, erro_modelo = carregar_modelo()
+    if erro_modelo:
+        st.error(
+            "Não foi possível carregar o modelo (confira se a versão do scikit-learn "
+            f"no requirements.txt é a mesma do notebook). Detalhe: {erro_modelo}"
+        )
+
     if solicitar:
-        with st.container(border=True):
-            st.markdown("### Modelo ainda não conectado")
-            st.write(
-                "A tela está pronta para integração, mas o modelo de IA ainda não foi "
-                "conectado. Não use um valor fictício como previsão real. Combine com a "
-                "Pessoa 3 a função de previsão e as colunas exigidas pelo modelo."
+        dia_semana = DIAS_SEMANA[data_prevista.weekday()]
+        entrada_log = {
+            "data": data_prevista.isoformat(),
+            "dia_semana": dia_semana,
+            "cardapio": cardapio_previsto,
+            "refeicoes_previstas": int(refeicoes_previstas),
+        }
+
+        if pacote is None:
+            with st.container(border=True):
+                st.markdown("### Modelo ainda não conectado")
+                st.write(
+                    f"Nenhum arquivo de modelo ({ARQUIVO_MODELO_JSON} ou {ARQUIVO_MODELO}) foi encontrado "
+                    "na pasta do app. Enquanto isso, nenhuma previsão é feita."
+                )
+            with st.expander("Ver dados que serão enviados ao modelo"):
+                st.json(entrada_log)
+        elif not cardapio_previsto.strip():
+            st.error("Preencha o cardápio planejado antes de solicitar a previsão.")
+        else:
+            # Média histórica: registros do próprio app; se não houver, a média do treino.
+            medidos = pd.to_numeric(df["sobras_nao_servidas_kg"], errors="coerce").dropna()
+            if len(medidos) > 0:
+                media_historica, origem_media = float(medidos.mean()), f"{len(medidos)} registros do app"
+            else:
+                media_historica, origem_media = float(pacote["media_treino"]), "média dos dados de treino"
+
+            entrada = pd.DataFrame([{
+                "refeicoes_previstas": int(refeicoes_previstas),
+                "media_historica_sobras_kg": media_historica,
+                "dia_semana": dia_semana,
+                "cardapio": cardapio_previsto.strip(),
+            }])[pacote["colunas"]]
+
+            previsao = prever_com_modelo(pacote, entrada)
+
+            with st.container(border=True):
+                st.metric("Sobras previstas (não servidas)", f"{previsao:.1f} kg")
+                detalhe = f"Dia: {dia_semana}"
+                if "media_historica_sobras_kg" in pacote["colunas"]:
+                    detalhe += f" • Média histórica usada: {media_historica:.1f} kg ({origem_media})"
+                st.caption(detalhe)
+            st.warning(
+                "Previsão experimental, feita com poucos registros. Use como apoio ao "
+                "planejamento e compare sempre com o que foi de fato medido."
             )
-        with st.expander("Ver dados que serão enviados ao modelo"):
-            st.json({
-                "data": data_prevista.isoformat(),
-                "turno": turno_previsto,
-                "tipo_refeicao": tipo_previsto,
-                "cardapio": cardapio_previsto,
-                "refeicoes_previstas": int(refeicoes_previstas)
-            })
+            if data_prevista.weekday() >= 5:
+                st.info("O modelo só viu dias de segunda a sexta; fins de semana não têm base de treino.")
+            faixa = pacote.get("faixa_refeicoes")
+            if faixa and not (faixa[0] <= int(refeicoes_previstas) <= faixa[1]):
+                st.info(
+                    f"O modelo foi treinado com refeições previstas entre {faixa[0]} e {faixa[1]}. "
+                    "Fora dessa faixa a estimativa é menos confiável."
+                )
+            usadas = ", ".join(pacote["colunas"]).replace("_", " ")
+            st.caption(f"Variáveis usadas no cálculo: {usadas}. Turno, tipo de refeição e cardápio não entram.")
+            with st.expander("Ver dados enviados ao modelo"):
+                st.json(entrada.iloc[0].to_dict())
 
 # ------------------------------------------------- HISTÓRICO E INDICADORES
 else:

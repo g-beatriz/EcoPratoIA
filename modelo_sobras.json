@@ -1,0 +1,18 @@
+{
+  "tipo": "linear",
+  "colunas": [
+    "refeicoes_previstas"
+  ],
+  "coef": [
+    0.047155715869417726
+  ],
+  "intercept": -4.736355626520174,
+  "media_treino": 9.665,
+  "faixa_refeicoes": [
+    240,
+    380
+  ],
+  "n_treino": 20,
+  "mae_validacao_kg": 0.81,
+  "mae_referencia_kg": 0.96
+}

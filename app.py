@@ -204,6 +204,11 @@ div[data-testid="stAlert"] { border-radius: 12px; }
     box-shadow: 0 4px 12px rgba(42, 140, 65, 0.30);
 }
 
+/* Campos numéricos sem os botões + e - (basta clicar e digitar) */
+div[data-testid="stNumberInput"] button,
+div[data-testid="stNumberInputStepUp"],
+div[data-testid="stNumberInputStepDown"] { display: none !important; }
+
 /* Cabeçalho transparente e rodapé escondido */
 header[data-testid="stHeader"] { background: transparent; }
 footer { visibility: hidden; }
@@ -470,8 +475,9 @@ elif pagina == "Previsão de sobras":
             cardapio_previsto = st.text_input(
                 "Cardápio planejado", placeholder="Ex.: arroz, feijão e frango", key="prev_cardapio"
             )
-            refeicoes_previstas = st.number_input(
-                "Refeições previstas", min_value=1, value=100, step=1, key="prev_qtd"
+            refeicoes_previstas = st.slider(
+                "Refeições previstas", min_value=50, max_value=600, value=300, step=1,
+                key="prev_qtd_slider",
             )
             solicitar = st.form_submit_button(
                 "Solicitar previsão", type="primary", use_container_width=True
